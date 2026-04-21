@@ -1,4 +1,6 @@
+import React from 'react';
 import { GateType } from '../../types/circuit';
+import { GateDiagram } from './GateDiagram';
 
 interface DraggableComponentProps {
   type: 'gate' | 'bulb' | 'voltageSource';
@@ -17,9 +19,10 @@ const DraggableComponent = ({ type, gateType, label, onDragStart }: DraggableCom
     <div
       draggable
       onDragStart={handleDragStart}
-      className="p-3 mb-2 bg-white border border-gray-300 rounded cursor-move hover:bg-gray-50 hover:border-gray-400 transition-all"
+      className="p-2 mb-2 bg-white border border-gray-300 rounded cursor-move hover:bg-gray-50 hover:border-gray-400 transition-all flex items-center gap-2"
     >
-      {label}
+      {gateType && <GateDiagram gateType={gateType} size={32} />}
+      <span className="text-xs font-medium">{label}</span>
     </div>
   );
 };
@@ -56,16 +59,24 @@ export const ComponentLibrary = ({ onDragStart }: ComponentLibraryProps) => {
 
       <div>
         <h3 className="font-semibold text-sm mb-2 text-gray-700">Power Sources</h3>
-        <DraggableComponent
-          type="voltageSource"
-          label="VCC (1)"
-          onDragStart={onDragStart}
-        />
-        <DraggableComponent
-          type="voltageSource"
-          label="GND (0)"
-          onDragStart={onDragStart}
-        />
+        <div
+          draggable
+          onDragStart={(e: React.DragEvent) => {
+            onDragStart(e, { type: 'voltageSource', data: { sourceType: 'VCC' } });
+          }}
+          className="p-2 mb-2 bg-white border border-gray-300 rounded cursor-move hover:bg-gray-50 hover:border-gray-400 transition-all"
+        >
+          <span className="text-xs font-medium">⚡ VCC (1)</span>
+        </div>
+        <div
+          draggable
+          onDragStart={(e: React.DragEvent) => {
+            onDragStart(e, { type: 'voltageSource', data: { sourceType: 'GND' } });
+          }}
+          className="p-2 mb-2 bg-white border border-gray-300 rounded cursor-move hover:bg-gray-50 hover:border-gray-400 transition-all"
+        >
+          <span className="text-xs font-medium">⏚ GND (0)</span>
+        </div>
       </div>
 
       <div>

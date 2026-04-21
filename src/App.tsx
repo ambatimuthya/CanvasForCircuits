@@ -4,6 +4,7 @@ import { ComponentLibrary } from './components/Sidebar/ComponentLibrary';
 import { SaveLoadPanel } from './components/Sidebar/SaveLoadPanel';
 import { PlayButton } from './components/Controls/PlayButton';
 import { UndoRedoButtons } from './components/Controls/UndoRedoButtons';
+import { DeleteButton } from './components/Controls/DeleteButton';
 import { useCircuitState } from './hooks/useCircuitState';
 import { useHistory } from './hooks/useHistory';
 import { useSimulation } from './hooks/useSimulation';
@@ -243,6 +244,15 @@ function App() {
             canRedo={history.canRedo}
             onUndo={history.undo}
             onRedo={history.redo}
+          />
+          <DeleteButton
+            isDisabled={!history.state.selectedElementId}
+            onDelete={() => {
+              if (history.state.selectedElementId) {
+                handleDelete('gate', history.state.selectedElementId);
+                circuit.selectElement(null);
+              }
+            }}
           />
         </div>
 

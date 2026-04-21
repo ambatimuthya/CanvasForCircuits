@@ -43,14 +43,18 @@ export const CircuitCanvas = ({
     null
   );
   const [selectedWireId, setSelectedWireId] = useState<string | null>(null);
+  const [selectRect, setSelectRect] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
+  const [selectStart, setSelectStart] = useState<{ x: number; y: number } | null>(null);
 
   const handleCanvasMouseDown = (e: React.MouseEvent<SVGSVGElement>) => {
     if ((e.target as SVGElement).tagName !== 'svg') return;
-    onGateSelect(null);
-    onBulbSelect(null);
-    onVoltageSourceSelect(null);
-    setSelectedWireId(null);
-    onNodeForWireSelect(null);
+    const rect = svgRef.current?.getBoundingClientRect();
+    if (!rect) return;
+
+    setSelectStart({
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+    });
   };
 
   const handleGateMouseDown = (e: React.MouseEvent, gateId: string) => {
@@ -99,23 +103,44 @@ export const CircuitCanvas = ({
   };
 
   const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
-    if (!dragging || !svgRef.current) return;
+    if (!svgRef.current) return;
 
     const rect = svgRef.current.getBoundingClientRect();
-    const x = e.clientX - rect.left - dragging.offsetX;
-    const y = e.clientY - rect.top - dragging.offsetY;
+    const currentX = e.clientX - rect.left;
+    const currentY = e.clientY - rect.top;
 
-    if (dragging.type === 'gate') {
-      onGateMove(dragging.id, x, y);
-    } else if (dragging.type === 'bulb') {
-      onBulbMove(dragging.id, x, y);
-    } else if (dragging.type === 'voltageSource') {
-      onVoltageSourceMove(dragging.id, x, y);
+    if (dragging) {
+      const x = currentX - dragging.offsetX;
+      const y = currentY - dragging.offsetY;
+
+      if (dragging.type === 'gate') {
+        onGateMove(dragging.id, x, y);
+      } else if (dragging.type === 'bulb') {
+        onBulbMove(dragging.id, x, y);
+      } else if (dragging.type === 'voltageSource') {
+        onVoltageSourceMove(dragging.id, x, y);
+      }
+    } else if (selectStart) {
+      const width = currentX - selectStart.x;
+      const height = currentY - selectStart.y;
+      setSelectRect({
+        x: Math.min(selectStart.x, currentX),
+        y: Math.min(selectStart.y, currentY),
+        width: Math.abs(width),
+        height: Math.abs(height),
+      });
     }
   };
 
   const handleMouseUp = () => {
     setDragging(null);
+    if (selectStart && selectRect) {
+      onGateSelect(null);
+      onBulbSelect(null);
+      onVoltageSourceSelect(null);
+    }
+    setSelectStart(null);
+    setSelectRect(null);
   };
 
   const handleWireClick = (wireId: string) => {
@@ -182,6 +207,20 @@ export const CircuitCanvas = ({
       onDragOver={handleCanvasDragOver}
       onDrop={handleCanvasDrop}
     >
+      {selectRect && (
+        <rect
+          x={selectRect.x}
+          y={selectRect.y}
+          width={selectRect.width}
+          height={selectRect.height}
+          fill="rgba(76, 110, 245, 0.1)"
+          stroke="#4c6ef5"
+          strokeWidth={1}
+          strokeDasharray="4"
+          pointerEvents="none"
+        />
+      )}
+
       {state.wires.map((wire) => (
         <WireElement
           key={wire.id}
